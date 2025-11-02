@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projectile Angle Optimizer</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  h1 {
+    text-align: center;
+  }
+  label {
+    display: block;
+    margin-top: 10px;
+  }
+  input {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+  }
+  button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 20px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  button:hover {
+    background-color: #0056b3;
+  }
+  .result {
+    margin-top: 20px;
+    padding: 10px;
+    background: #e9ecef;
+    border-radius: 5px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Optimal Projectile Angle Calculator</h1>
+
+<label>Mass (kg):</label>
+<input type="number" id="mass" step="any" value="0.145">
+
+<label>Drag Coefficient (Cd):</label>
+<input type="number" id="Cd" step="any" value="0.47">
+
+<label>Air Density (ρ, kg/m³):</label>
+<input type="number" id="rho" step="any" value="1.225">
+
+<label>Initial Velocity (v₀, m/s):</label>
+<input type="number" id="v0" step="any" value="40">
+
+<label>Ball Radius (m):</label>
+<input type="number" id="radius" step="any" value="0.0366">
+
+<button onclick="calculateOptimalAngle()">Calculate</button>
+
+<div class="result" id="result"></div>
+
+<script>
+function calculateOptimalAngle() {
+  const m = parseFloat(document.getElementById('mass').value);
+  const Cd = parseFloat(document.getElementById('Cd').value);
+  const rho = parseFloat(document.getElementById('rho').value);
+  const v0 = parseFloat(document.getElementById('v0').value);
+  const r = parseFloat(document.getElementById('radius').value);
+
+  const g = 9.81;
+  const A = Math.PI * r * r;
+
+  function simulate(angleDeg) {
+    const angle = angleDeg * Math.PI / 180;
+    let vx = v0 * Math.cos(angle);
+    let vy = v0 * Math.sin(angle);
+    let x = 0;
+    let y = 0;
+    const dt = 0.001; // small time step
+
+    while (y >= 0) {
+      const v = Math.sqrt(vx * vx + vy * vy);
+      const drag = 0.5 * rho * Cd * A * v * v;
+      const ax = -drag * vx / (m * v);
+      const ay = -g - (drag * vy / (m * v));
+      vx += ax * dt;
+      vy += ay * dt;
+      x += vx * dt;
+      y += vy * dt;
+      if (x > 10000) break; // safety stop
+    }
+    return x; // horizontal range
+  }
+
+  let bestAngle = 0;
+  let bestRange = 0;
+
+  for (let angle = 10; angle <= 80; angle += 0.5) {
+    const range = simulate(angle);
+    if (range > bestRange) {
+      bestRange = range;
+      bestAngle = angle;
+    }
+  }
+
+  document.getElementById('result').innerHTML =
+    `<strong>Optimal Angle:</strong> ${bestAngle.toFixed(2)}°<br>
+     <strong>Max Range:</strong> ${bestRange.toFixed(2)} meters`;
+}
+</script>
+
+</body>
+</html>
